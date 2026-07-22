@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BeHealthy - Água Diária + IMC</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+
+  <!-- Firebase SDK (versão moderna) -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+    import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+    import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyA2bJ0MgVU1asObq2tNpEyLVLByLxdaWXA",
+      authDomain: "behealthy-oficial.firebaseapp.com",
+      projectId: "behealthy-oficial",
+      storageBucket: "behealthy-oficial.firebasestorage.app",
+      messagingSenderId: "440799283236",
+      appId: "1:440799283236:web:84d2d71295e43e509f70b1",
+      measurementId: "G-DGSKZZTQPL"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+    const auth = getAuth(app);
+
+    let peso = 0, altura = 0, imc = 0, metaDiaria = 0;
+    let consumidoHoje = 0;
+    let historico = [];
+    let currentUser = null;
+
+    const hoje = new Date().toISOString().split('T')[0];
+
+    // Monitora o estado de autenticação
+    onAuthStateChanged(auth, (user) => {
+      currentUser = user;
+      if (user) {
+        // Usuário logado, carrega dados
+        document.getElementById("authSection").style.display = "none";
+        document.getElementById("logoutBtn").style.display = "block";
+        document.getElementById("mainApp").style.display = "block";
+        carregarDadosUsuario(user.uid);
+      } else {
+        // Não logado, mostra formulário de login/registro
+        document.getElementById("authSection").style.display = "block";
+        document.getElementById("logoutBtn").style.display = "none";
+        document.getElementById("mainApp").style.display = "none";
+        document.getElementById("infoUsuario").textContent = "Faça login para acessar seus dados.";
+      }
+    });
+
+    // Função de registro
+    window.registrar = async function() {
+      const email = document.getElementById("email").value;
+      const senha = document.getElementById("senha").value;
+
+      if (!email || !senha) {
+        alert("Preencha email e senha!");
+        return;
+      }
+
+      try {
+        const userCredential = await createUserWithEmailAndPassword(auth, email, senha);
+        alert("Conta criada com sucesso! Agora faça login.");
+      } catch (error) {
+        console.error(error);
+        if (error.code === 'auth/email-already-in-use') {
+          alert("Email já em uso. Tente outro.");
+        } else if (error.code === 'auth/weak-password') {
+          alert("Senha fraca. Use pelo menos 6 caracteres.");
+        } else {
+          alert("Erro ao registrar: " + error.message);
+        }
+      }
+    };
+
+    // Função de login
+    window.login = async function() {
+      const email = document.getElementById("email").value;
+      const senha = document.getElementById("senha").value;
+
+      if (!email || !senha) {
+        alert("Preencha email e senha!");
+        return;
+      }
+
+      try {
+        await signInWithEmailAndPassword(auth, email, senha);
+        // O onAuthStateChanged vai lidar com o resto
+      } catch (error) {
+        console.error(error);
+        if (error.code === 'auth/wrong-password') {
+          alert("Senha incorreta.");
+        } else if (error.code === 'auth/user-not-found') {
+          alert("Usuário não encontrado.");
+        } else {
+          alert("Erro ao logar: " + error.message);
+        }
+      }
+    };
+
+    // Função de logout
+    window.logout = async function() {
+      try {
+        await signOut(auth);
+        alert("Logout realizado com sucesso!");
+      } catch (error) {
+        console.error(error);
+        alert("Erro ao sair: " + error.message);
+      }
+    };
+
+    async function carregarDadosUsuario(uid) {
+      try {
+        const userRef = doc(db, "usuarios", uid);
+        const docSnap = await getDoc(userRef);
+        if (docSnap.exists()) {
+          const data = docSnap.data();
+          peso = data.peso;
+          altura = data.altura;
+          imc = data.imc;
+          metaDiaria = data.metaDiaria;
+
+          document.getElementById("dadosForm").style.display = "none";
+          document.getElementById("infoUsuario").innerHTML = `
+            <strong>Seus dados:</strong><br>
+            Peso: ${peso}kg | Altura: ${altura}m | IMC: ${imc.toFixed(1)}<br>
+            Meta diária de água: ${metaDiaria.toFixed(2)}L (35ml por kg)
+          `;
+        } else {
+          document.getElementById("infoUsuario").textContent = "Primeira vez aqui? Preencha seus dados abaixo!";
+        }
+        await carregarConsumoHoje(uid);
+        atualizarUI();
+      } catch (e) {
+        console.error(e);
+        document.getElementById("infoUsuario").textContent = "Erro ao carregar. Verifique sua internet.";
+      }
+    }
+
+    window.salvarDadosECalcular = async function() {
+      if (!currentUser) return;
+
+      peso = parseFloat(document.getElementById("peso").value);
+      altura = parseFloat(document.getElementById("altura").value) / 100;
+
+      if (!peso || !altura || peso <= 0 || altura <= 0) {
+        alert("Preencha peso e altura corretamente!");
+        return;
+      }
+
+      imc = peso / (altura * altura);
+      metaDiaria = (peso * 35) / 1000;
+
+      const userRef = doc(db, "usuarios", currentUser.uid);
+      await setDoc(userRef, {
+        peso, altura, imc, metaDiaria,
+        atualizadoEm: new Date()
+      }, { merge: true });
+
+      document.getElementById("dadosForm").style.display = "none";
+      document.getElementById("infoUsuario").innerHTML = `
+        <strong>Dados salvos com sucesso!</strong><br>
+        Peso: ${peso}kg | Altura: ${(altura*100).toFixed(0)}cm | 
+        IMC: ${imc.toFixed(1)}<br>
+        Meta diária: <strong>${metaDiaria.toFixed(2)}L</strong>
+      `;
+      atualizarUI();
+    };
+
+    async function carregarConsumoHoje(uid) {
+      try {
+        const consumoRef = doc(db, "usuarios", uid, "consumo", hoje);
+        const docSnap = await getDoc(consumoRef);
+        if (docSnap.exists()) {
+          consumidoHoje = docSnap.data().total || 0;
+          historico = docSnap.data().registros || [];
+        }
+      } catch (e) { console.error(e); }
+    }
+
+    window.adicionarAgua = async function(qtd) {
+      if (!currentUser) return;
+
+      consumidoHoje += qtd;
+      const hora = new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+      historico.push({ quantidade: qtd, hora });
+
+      const consumoRef = doc(db, "usuarios", currentUser.uid, "consumo", hoje);
+      await setDoc(consumoRef, { total: consumidoHoje, registros: historico }, { merge: true });
+      atualizarUI();
+    };
+
+    function atualizarUI() {
+      document.getElementById("consumido").textContent = consumidoHoje.toFixed(2) + "L";
+      document.getElementById("meta").textContent = metaDiaria.toFixed(1);
+
+      const percentual = metaDiaria > 0 ? Math.min((consumidoHoje / metaDiaria) * 100, 100) : 0;
+      const offset = 628 - (percentual / 100) * 628;
+      document.getElementById("progressRing").style.strokeDashoffset = offset;
+
+      const faltam = (metaDiaria - consumidoHoje).toFixed(2);
+      document.getElementById("metaInfo").textContent = faltam > 0 
+        ? `Faltam ${faltam}L para atingir a meta` 
+        : "Parabéns! Meta atingida hoje!";
+
+      document.getElementById("historicoList").innerHTML = historico.length === 0
+        ? `<li style="text-align:center;color:#888;padding:20px;">Nenhum consumo hoje ainda</li>`
+        : historico.map(h => `<li class="historico-item"><span>+${h.quantidade}L</span><span>${h.hora}</span></li>`).join("");
+    }
+  </script>
+
+  <style>
+    * { margin:0; padding:0; box-sizing:border-box; font-family:'Poppins',sans-serif; }
+    :root { --verde:#23786f; --azul:#009ea3; --claro:#ecfcf8; --texto:#333; }
+    html { scroll-behavior: smooth; }
+    body { background:var(--claro); color:var(--texto); min-height:100vh; display:flex; flex-direction:column; }
+
+    .sidebar { position:fixed; left:0; top:0; height:100vh; width:80px; background:var(--verde);
+      display:flex; flex-direction:column; align-items:center; padding-top:120px; z-index:999; transition:width .3s; }
+    .sidebar:hover { width:220px; }
+    .sidebar a { color:white; text-decoration:none; padding:18px 0; width:100%; text-align:center;
+      display:flex; flex-direction:column; gap:8px; position:relative; }
+    .sidebar a i { font-size:1.5rem; }
+    .sidebar a span { opacity:0; transition:opacity .3s; white-space:nowrap; }
+    .sidebar:hover a span { opacity:1; }
+    .sidebar a.active, .sidebar a:hover { background:rgba(255,255,255,0.15); }
+    .sidebar a.active::after { content:''; position:absolute; right:0; top:50%; transform:translateY(-50%);
+      width:5px; height:40px; background:white; border-radius:3px 0 0 3px; }
+
+    header { background:white; box-shadow:0 2px 15px rgba(0,0,0,0.1); position:sticky; top:0; z-index:1000;
+      padding:1.2rem 0; text-align:center; }
+    .logo-container { display:inline-flex; align-items:center; gap:12px; font-weight:700; font-size:1.8rem;
+      color:var(--verde); text-decoration:none; }
+    .logo-container img { width:70px; height:70px; border-radius:50%; }
+
+    .main-content { margin-left:80px; flex:1; padding:40px 20px; }
+    .card { background:white; border-radius:20px; padding:40px; max-width:1000px; margin:30px auto;
+      box-shadow:0 10px 30px rgba(0,0,0,0.1); text-align:center; }
+
+    h1 { font-size:3rem; color:var(--azul); margin-bottom:15px; }
+    .subtitle { font-size:1.2rem; color:#555; margin-bottom:30px; }
+
+    #authSection { background:#f0fdfc; padding:25px; border-radius:16px; margin:30px auto; max-width:500px; }
+    #authSection input { padding:14px; width:100%; margin:10px 0; border:2px solid #ddd; border-radius:12px; font-size:1rem; }
+    #authSection button { background:var(--verde); color:white; border:none; padding:14px 30px; border-radius:50px;
+      font-weight:600; cursor:pointer; font-size:1.1rem; margin:10px 5px; }
+    #authSection button:hover { background:var(--azul); }
+
+    #logoutBtn { background:var(--verde); color:white; border:none; padding:14px 30px; border-radius:50px;
+      font-weight:600; cursor:pointer; font-size:1.1rem; display:none; margin:20px auto; }
+
+    #dadosForm { background:#f0fdfc; padding:25px; border-radius:16px; margin:30px 0; max-width:500px; margin:30px auto; }
+    #dadosForm input { padding:14px; width:100%; margin:10px 0; border:2px solid #ddd; border-radius:12px; font-size:1rem; }
+    #dadosForm button { background:var(--verde); color:white; border:none; padding:14px 30px; border-radius:50px;
+      font-weight:600; cursor:pointer; width:100%; font-size:1.1rem; }
+
+    #infoUsuario { background:#e8f5e9; padding:20px; border-radius:16px; margin:20px auto; max-width:600px;
+      font-size:1.1rem; line-height:1.8; color:var(--verde); font-weight:500; }
+
+    .progress-circle { width:220px; height:220px; margin:40px auto; position:relative; }
+    .progress-circle svg { width:100%; height:100%; transform:rotate(-90deg); }
+    .bg-circle { fill:none; stroke:#e0e0e0; stroke-width:14; }
+    .progress { fill:none; stroke:var(--azul); stroke-width:14; stroke-linecap:round;
+      stroke-dasharray:628; stroke-dashoffset:628; transition:stroke-dashoffset .8s ease; }
+    .progress-text { position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); }
+    .progress-text h2 { font-size:3rem; color:var(--azul); margin:0; }
+
+    .meta-info { background:rgba(35,120,111,0.1); padding:12px 30px; border-radius:50px; font-weight:600;
+      color:var(--verde); margin:20px 0; display:inline-block; }
+
+    .botoes-agua { display:flex; flex-wrap:wrap; gap:15px; justify-content:center; margin:40px 0; }
+    .btn-agua { background:var(--azul); color:white; border:none; padding:16px 32px; border-radius:50px;
+      font-size:1.1rem; font-weight:600; cursor:pointer; transition:.3s; }
+    .btn-agua:hover { background:var(--verde); transform:translateY(-3px); }
+
+    .historico h3 { margin:40px 0 20px; color:var(--verde); }
+    .historico-list { list-style:none; max-width:500px; margin:0 auto; text-align:left; }
+    .historico-item { background:#fff; padding:12px 20px; margin:8px 0; border-radius:12px;
+      display:flex; justify-content:space-between; border-left:4px solid var(--azul); }
+
+    footer#contato { background:var(--verde); color:white; text-align:center; padding:2.5rem 0;
+      border-top-left-radius:5%; border-top-right-radius:5%;  }
+
+    @media (max-width:768px) {
+      .sidebar { width:60px; padding-top:100px; }
+      .sidebar:hover { width:180px; }
+      .main-content, footer { margin-left:30px; }
+      h1 { font-size:2.4rem; }
+    }
+  </style>
+</head>
+<body id="top">
+
+  <aside class="sidebar">
+    <a href="index.html#top"><i class="fas fa-home"></i><span>Início</span></a>
+    <a href="beber.html" class="active"><i class="fas fa-tint"></i><span>Água</span></a>
+    <a href="receitas.html"><i class="fas fa-utensils"></i><span>Receitas</span></a>
+    <a href="index.html#quem-somos"><i class="fas fa-info-circle"></i><span>Quem Somos?</span></a>
+    <a href="index.html#contato"><i class="fas fa-envelope"></i><span>Contato</span></a>
+  </aside>
+
+  <header>
+    <a href="index.html#top" class="logo-container">
+      <img src="img/BeHealthy.jpg" alt="BeHealthy">
+      <span>BeHealthy</span>
+    </a>
+  </header>
+
+  <div class="main-content">
+    <div class="card">
+      <h1>Controle de Água + IMC</h1>
+      <p class="subtitle">Seus dados ficam salvos para sempre</p>
+
+      <div id="authSection">
+        <input type="email" id="email" placeholder="Seu email">
+        <input type="password" id="senha" placeholder="Sua senha">
+        <button onclick="login()">Entrar</button>
+        <button onclick="registrar()">Criar Conta</button>
+      </div>
+
+      <div id="mainApp" style="display:none;">
+        <div id="dadosForm">
+          <input type="number" id="peso" placeholder="Seu peso (kg)" step="0.1">
+          <input type="number" id="altura" placeholder="Sua altura (cm)" step="1">
+          <button onclick="salvarDadosECalcular()">Salvar Dados e Calcular IMC</button>
+        </div>
+
+        <div id="infoUsuario"></div>
+
+        <div class="progress-circle">
+          <svg>
+            <circle class="bg-circle" cx="110" cy="110" r="100"></circle>
+            <circle class="progress" cx="110" cy="110" r="100" id="progressRing"></circle>
+          </svg>
+          <div class="progress-text">
+            <h2 id="consumido">0.00L</h2>
+            <p>de <span id="meta">0.0</span>L</p>
+          </div>
+        </div>
+
+        <div class="meta-info" id="metaInfo">Carregando sua meta...</div>
+
+        <div class="botoes-agua">
+          <button class="btn-agua" onclick="adicionarAgua(0.25)">+250ml</button>
+          <button class="btn-agua" onclick="adicionarAgua(0.5)">+500ml</button>
+          <button class="btn-agua" onclick="adicionarAgua(0.75)">+750ml</button>
+          <button class="btn-agua" onclick="adicionarAgua(1)">+1L</button>
+        </div>
+
+        <div class="historico">
+          <h3>Histórico de Hoje</h3>
+          <ul class="historico-list" id="historicoList"></ul>
+        </div>
+      </div>
+
+      <button id="logoutBtn" onclick="logout()">Sair</button>
+    </div>
+  </div>
+
+  <footer id="contato">
+    <p>© 2025 <strong>BeHealthy</strong> — Todos os direitos reservados</p>
+  </footer>
+</body>
+</html>

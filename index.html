@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BeHealthy - Saúde & Bem-Estar</title>
+
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Font Awesome -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Poppins', sans-serif;
+    }
+
+    :root {
+      --verde: #23786f;
+      --verde-escuro: #0D4A2F;
+      --azul: #02b7bd;
+      --claro: #ecfcf886;
+      --texto: #333;
+    }
+
+    /* SCROLL SUAVE EM TODO O SITE */
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      background: var(--claro);
+      color: var(--texto);
+      line-height: 1.7;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ==================== HEADER ==================== */
+    header {
+      background: white;
+      box-shadow: 0 2px 15px rgba(0,0,0,0.1);
+      position: sticky;
+      top: 0;
+      z-index: 1000;
+      padding: 1.2rem 0;
+      text-align: center;
+    }
+
+    .logo-container {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      font-weight: 700;
+      font-size: 1.8rem;
+      color: var(--verde);
+      text-decoration: none;
+    }
+
+    .logo-container img {
+      width: 70px;
+      height: 70px;
+      border-radius: 50%;
+    }
+
+    .logo-container span {
+      font-size: 2rem;
+      letter-spacing: 0.5px;
+    }
+
+    /* ==================== SIDEBAR ==================== */
+    .sidebar {
+      position: fixed;
+      left: 0;
+      top: 0;
+      height: 100vh;
+      width: 80px;
+      background: var(--verde);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding-top: 120px;
+      z-index: 999;
+      box-shadow: 5px 0 15px rgba(0,0,0,0.1);
+      transition: width 0.3s ease;
+    }
+
+    .sidebar:hover {
+      width: 220px;
+    }
+
+    .sidebar a {
+      color: white;
+      text-decoration: none;
+      font-weight: 500;
+      width: 100%;
+      padding: 18px 0;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      transition: background 0.3s;
+      position: relative;
+    }
+
+    .sidebar a i {
+      font-size: 1.5rem;
+    }
+
+    .sidebar a span {
+      font-size: 0.9rem;
+      opacity: 0;
+      transition: opacity 0.3s;
+      white-space: nowrap;
+    }
+
+    .sidebar:hover a span {
+      opacity: 1;
+    }
+
+    .sidebar a:hover,
+    .sidebar a.active {
+      background: rgba(255,255,255,0.15);
+    }
+
+    .sidebar a.active::after {
+      content: '';
+      position: absolute;
+      right: 0;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 5px;
+      height: 40px;
+      background: white;
+      border-radius: 3px 0 0 3px;
+    }
+
+    .main-content {
+      margin-left: 80px;
+      flex: 1;
+    }
+
+    /* ==================== HERO VERDE ==================== */
+    .secao-verde {
+      background: var(--verde) url('img/fruta.jpg') center center / cover no-repeat;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      position: relative;
+    }
+
+    .secao-verde::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(33, 99, 91, 0.75);
+      z-index: 1;
+    }
+
+    .hero-texto {
+      position: relative;
+      z-index: 2;
+      color: white;
+      text-align: center;
+      max-width: 800px;
+      margin: 0 auto;
+      padding: 0 20px;
+    }
+
+    .hero-texto h1 {
+      font-size: 4.5rem;
+      font-weight: 700;
+      margin-bottom: 1.5rem;
+      line-height: 1.1;
+    }
+
+    .hero-texto p {
+      font-size: 1.4rem;
+      opacity: 0.95;
+      margin-bottom: 2rem;
+    }
+
+    .btn-hero {
+      background: white;
+      color: var(--verde);
+      display: inline-block;
+      padding: 14px 36px;
+      border-radius: 50px;
+      margin-top: 20px;
+      font-weight: 600;
+      text-decoration: none;
+      transition: 0.3s;
+    }
+
+    .btn-hero:hover {
+      background: #f0f0f0;
+      transform: translateY(-3px);
+    }
+
+    /* ==================== SEÇÃO QUEM SOMOS ==================== */
+    .secao-branca {
+      background: white;
+      padding: 120px 20px;
+      text-align: center;
+    }
+
+    .secao-branca h2 {
+      font-size: 3.5rem;
+      color: var(--verde);
+      font-weight: 700;
+      margin-bottom: 20px;
+    }
+
+    .secao-branca > p {
+      max-width: 800px;
+      margin: 0 auto 50px;
+      font-size: 1.1rem;
+      color: #555;
+    }
+
+    .equipe-titulo {
+      font-size: 2rem;
+      color: var(--verde);
+      margin: 60px 0 40px;
+    }
+
+    .equipe-container {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 40px;
+      justify-content: center;
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    .membro-equipe {
+      text-align: center;
+    }
+
+    .membro-equipe img {
+      width: 170px;
+      height: 170px;
+      object-fit: cover;
+      border-radius: 50%;
+      border: 7px solid var(--verde);
+      box-shadow: 0 10px 25px rgba(0,0,0,0.15);
+      transition: transform 0.3s ease;
+    }
+
+    .membro-equipe img:hover {
+      transform: scale(1.1);
+    }
+
+    .membro-equipe p {
+      margin-top: 15px;
+      font-weight: 600;
+      color: var(--verde-escuro);
+      font-size: 1.1rem;
+    }
+
+    footer {
+      background: var(--verde);
+      color: white;
+      text-align: center;
+      padding: 2.5rem 0;
+      border-top-left-radius: 5%;
+      border-top-right-radius: 5%;
+    }
+
+    @media (max-width: 768px) {
+      .sidebar { width: 60px; padding-top: 100px; }
+      .sidebar:hover { width: 180px; }
+      .main-content, footer { margin-left: 30px; }
+      h1 { font-size: 2.4rem; }
+      .hero-texto h1 { font-size: 2.8rem; }
+      .hero-texto p { font-size: 1.2rem; }
+      .secao-verde { min-height: 80vh; }
+      .membro-equipe img { width: 140px; height: 140px; }
+    }
+
+    @media (max-width: 480px) {
+      .logo-container span { font-size: 1.6rem; }
+      .logo-container img { width: 55px; height: 55px; }
+      .membro-equipe img { width: 120px; height: 120px; }
+    }
+  </style>
+</head>
+<body id="top"> <!-- ID para voltar ao topo -->
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <a href="#top" class="active"><i class="fas fa-home"></i><span>Início</span></a>
+    <a href="beber.html"><i class="fas fa-tint"></i><span>Água</span></a>
+    <a href="receitas.html"><i class="fas fa-utensils"></i><span>Receitas</span></a>
+    <a href="#quem-somos"><i class="fas fa-info-circle"></i><span>Quem Somos?</span></a>
+    <a href="#contato"><i class="fas fa-envelope"></i><span>Contato</span></a>
+  </aside>
+
+  <!-- HEADER -->
+  <header>
+    <a href="#top" class="logo-container">
+      <img src="img/BeHealthy.jpg" alt="BeHealthy">
+      <span>BeHealthy</span>
+    </a>
+  </header>
+
+  <!-- CONTEÚDO PRINCIPAL -->
+  <div class="main-content">
+
+    <!-- HERO -->
+    <section class="secao-verde">
+      <div class="hero-texto">
+        <h1>Precisa de ajuda com a sua saúde?</h1>
+        <p>O BeHealthy foi criado com o principal objetivo de ajudar àqueles que desejam melhorar a saúde, através do simples e funcional.</p>
+        <a href="beber.html" class="btn-hero">Começar agora</a>
+      </div>
+    </section>
+
+    <!-- QUEM SOMOS + EQUIPE -->
+    <section class="secao-branca" id="quem-somos">
+      <h2>Quem somos nós?</h2>
+      <p>Somos uma equipe de alunos de programação e criamos esse site pensando em como ajudar as pessoas com dificuldades que nós mesmos nos deparamos no nosso próprio dia a dia.</p>
+
+      <h3 class="equipe-titulo">Conheça nosso time</h3>
+      
+      <div class="equipe-container">
+        <div class="membro-equipe">
+          <img src="img/celes.jpeg" alt="Felipe Celestino">
+          <p>Felipe Celestino</p>
+        </div>
+        <div class="membro-equipe">
+          <img src="img/bren.jpeg" alt="Brenda Gabryella">
+          <p>Brenda Gabryella</p>
+        </div>
+        <div class="membro-equipe">
+          <img src="img/nicoi.jpeg" alt="Nicole Daniele">
+          <p>Nicole Daniele</p>
+        </div>
+        <div class="membro-equipe">
+          <img src="img/david.jpeg" alt="David Viana">
+          <p>David Viana</p>
+        </div>
+        <div class="membro-equipe">
+          <img src="img/gustavo.jpeg" alt="Gustavo Reis">
+          <p>Gustavo Reis</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- FOOTER -->
+    <footer id="contato">
+      <div class="container">
+        <p>© 2025 <strong>BeHealthy</strong>, todos os direitos reservados.</p>
+        <p>Desenvolvido por <strong>Nicole Daniele, Brenda Gabryella, Gustavo Reis, Felipe Celestino e David Viana</strong></p>
+      </div>
+    </footer>
+
+  </div>
+</body>
+</html>
